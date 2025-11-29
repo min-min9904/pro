@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>조회</title>
+    <style>
+      body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', Arial, sans-serif; margin: 24px; }
+      label { font-size: 14px; color: #444; }
+      input { padding: 8px; border: 1px solid #ddd; border-radius: 8px; width: 100%; }
+      .row { display: grid; grid-template-columns: 120px 1fr; gap: 8px 12px; align-items: center; }
+      .row + .row { margin-top: 10px; }
+      button { margin-top: 14px; padding: 10px 14px; border: 0; background: #1a73e8; color: #fff; border-radius: 8px; cursor: pointer; }
+      table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+      th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; font-size: 14px; }
+      .msg { margin-top: 12px; color: #666; }
+      a { text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <h2>개별 조회</h2>
+    <div class="row">
+      <label for="name"><b><?= nameLabel ?></b></label>
+      <input id="name" type="text" placeholder="이름 입력">
+    </div>
+    <div class="row">
+      <label for="pw"><b><?= passwordLabel ?></b></label>
+      <input id="pw" type="password" placeholder="암호 입력">
+    </div>
+    <button onclick="onSubmit()">조회</button>
+    <div id="message" class="msg"></div>
+    <div id="result"></div>
+
+    <script>
+      function onSubmit() {
+        document.getElementById('message').textContent = '조회 중...';
+        document.getElementById('result').innerHTML = '';
+
+        const name = document.getElementById('name').value || '';
+        const pw   = document.getElementById('pw').value || '';
+
+        google.script.run
+          .withSuccessHandler(renderResult)
+          .withFailureHandler(err => {
+            document.getElementById('message').textContent = '오류: ' + err.message;
+          })
+          .processAuthAndGetData(name, pw);
+      }
+
+      function renderResult(res) {
+        const msgEl = document.getElementById('message');
+        const outEl = document.getElementById('result');
+
+        if (!res || !res.success) {
+          msgEl.textContent = (res && res.message) ? res.message : '인증 실패';
+          return;
+        }
+
+        msgEl.textContent = res.message || '완료';
+
+        const headers = res.headers || [];
+        const data    = res.data    || []; // [{text, url}, ...]
+
+        let html = '<table><thead><tr>';
+        headers.forEach(h => { html += '<th>' + escapeHtml(String(h || '')) + '</th>'; });
+        html += '</tr></thead><tbody><tr>';
+
+        data.forEach(cell => {
+          const text = escapeHtml(String(cell.text || ''));
+          const url  = String(cell.url || '');
+          if (url) {
+            html += `<td><a href="${encodeURI(url)}" target="_blank" rel="noopener noreferrer">${text || '열기'}</a></td>`;
+          } else {
+            html += `<td>${text}</td>`;
+          }
+        });
+
+        html += '</tr></tbody></table>';
+        outEl.innerHTML = html;
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, c => ({
+          '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[c]));
+      }
+    </script>
+  </body>
+</html>
